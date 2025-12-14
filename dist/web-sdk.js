@@ -18,6 +18,7 @@
         queue_timeout: 300,
         datasend_timeout: 8000,
         preset_properties: {},
+        sls: undefined,
         // Maintain internal defaults
         debug: false,
         autoTrack: true,
@@ -577,10 +578,19 @@
             };
         }
         send(data) {
-            const url = this.config.server_url;
-            if (!url) {
-                this.logger.warn('Server URL not configured. Dropping event.');
-                return;
+            const type = this.config.send_type || 'beacon';
+            if (type !== 'sls') {
+                const url = this.config.server_url;
+                if (!url) {
+                    this.logger.warn('Server URL not configured. Dropping event.');
+                    return;
+                }
+            }
+            else {
+                if (!this.isSLSConfigValid()) {
+                    this.logger.warn('SLS config not valid. Dropping event.');
+                    return;
+                }
             }
             const enqueue = () => {
                 this.queue.push(data);
@@ -598,7 +608,6 @@
                 this.processing = false;
                 return;
             }
-            const url = this.config.server_url;
             const type = this.config.send_type || 'beacon';
             const payload = JSON.stringify(next);
             const onDone = () => {
@@ -610,6 +619,11 @@
                     this.processing = false;
                 }
             };
+            if (type === 'sls') {
+                this.sendSLS(next, onDone);
+                return;
+            }
+            const url = this.config.server_url;
             if (type === 'beacon') {
                 const blob = new Blob([payload], { type: 'application/json' });
                 const ok = navigator.sendBeacon(url, blob);
@@ -639,6 +653,70 @@
                 return;
             }
             this.sendAjax(url, payload).finally(onDone);
+        }
+        isSLSConfigValid() {
+            const c = this.config.sls;
+            if (!c)
+                return false;
+            if (c.endpoint)
+                return true;
+            return !!(c.project && c.logstore && c.region);
+        }
+        buildSLSUrl(data) {
+            const c = this.config.sls;
+            const base = c.endpoint ? c.endpoint : `https://${c.project}.${c.region}.log.aliyuncs.com`;
+            const path = `/logstores/${c.logstore}/track`;
+            const params = { APIVersion: '0.6.0', __topic__: data.event };
+            const props = { ...data.properties, distinct_id: data.distinct_id, anonymous_id: data.anonymous_id };
+            for (const k in props) {
+                const v = props[k];
+                if (v === undefined || v === null)
+                    continue;
+                params[k] = typeof v === 'object' ? JSON.stringify(v) : v;
+            }
+            const qs = this.toQuery(params);
+            return `${base}${path}?${qs}`;
+        }
+        toQuery(params) {
+            const pairs = [];
+            for (const k in params) {
+                const v = params[k];
+                pairs.push(encodeURIComponent(k) + '=' + encodeURIComponent(String(v)));
+            }
+            return pairs.join('&');
+        }
+        sendSLS(data, onDone) {
+            const c = this.config.sls;
+            const method = c.method || 'get';
+            if (method === 'get') {
+                try {
+                    const url = this.buildSLSUrl(data);
+                    const img = new Image();
+                    img.onload = () => onDone();
+                    img.onerror = () => onDone();
+                    img.src = url;
+                }
+                catch {
+                    onDone();
+                }
+                return;
+            }
+            const url = (c.endpoint ? c.endpoint : `https://${c.project}.${c.region}.log.aliyuncs.com`) + `/logstores/${c.logstore}/track?APIVersion=0.6.0`;
+            const payload = JSON.stringify({ __topic__: data.event, ...data.properties, distinct_id: data.distinct_id, anonymous_id: data.anonymous_id });
+            const controller = typeof AbortController !== 'undefined' ? new AbortController() : undefined;
+            const timeout = this.config.datasend_timeout || 8000;
+            const timer = controller ? setTimeout(() => controller.abort(), timeout) : null;
+            fetch(url, {
+                method: 'POST',
+                body: payload,
+                headers: { 'Content-Type': 'application/json' },
+                keepalive: true,
+                signal: controller ? controller.signal : undefined
+            }).catch(() => { }).finally(() => {
+                if (timer)
+                    clearTimeout(timer);
+                onDone();
+            });
         }
         sendAjax(url, payload) {
             const controller = typeof AbortController !== 'undefined' ? new AbortController() : undefined;

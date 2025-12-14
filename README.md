@@ -57,6 +57,26 @@ sdk.init({
   debug: true
 });
 
+### 直传阿里云 SLS
+
+无需自建接收服务，直接写入 SLS Logstore：
+
+```javascript
+import sdk from '@yu/yu-data-web-sdk';
+
+sdk.init({
+  send_type: 'sls',
+  sls: {
+    project: 'your-project',
+    logstore: 'front-log',
+    region: 'cn-hangzhou',
+    method: 'get'
+  }
+});
+
+sdk.track('BuyButtonClick', { product_name: 'iPhone 15' });
+```
+
 ### 通过 GitHub Packages 安装
 
 在使用项目根目录创建 `.npmrc`：

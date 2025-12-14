@@ -64,3 +64,35 @@ describe('AutoTrack plugin', () => {
     sendSpy.mockRestore()
   })
 })
+
+describe('SLS transport', () => {
+  it('builds track GET url and sends via Image', async () => {
+    const urls: string[] = []
+    class MockImage {
+      onload: Function | null = null
+      onerror: Function | null = null
+      set src(v: string) {
+        urls.push(v)
+        if (this.onload) this.onload()
+      }
+    }
+    ;(global as any).Image = MockImage as any
+    ;(window as any).Image = MockImage as any
+    sdk.init({
+      send_type: 'sls',
+      sls: { project: 'myproj', logstore: 'front', region: 'cn-hangzhou', method: 'get' },
+      queue_timeout: 0
+    })
+    const slsSpy = vi.spyOn<any, any>(sdk as any, 'sendSLS')
+    sdk.track('SLSClick', { foo: 'bar' })
+    ;(sdk as any).flush()
+    await new Promise(r => setTimeout(r, 10))
+    expect(slsSpy).toHaveBeenCalled()
+    slsSpy.mockRestore()
+    expect(urls.length).toBeGreaterThan(0)
+    const u = urls[0]
+    expect(u.includes('https://myproj.cn-hangzhou.log.aliyuncs.com/logstores/front/track')).toBe(true)
+    const urlObj = new URL(u)
+    expect(urlObj.searchParams.get('APIVersion')).toBe('0.6.0')
+  })
+})

@@ -298,10 +298,18 @@ export class WebSDK {
     }
 
     private send(data: EventData) {
-        const url = this.config.server_url;
-        if (!url) {
-            this.logger.warn('Server URL not configured. Dropping event.');
-            return;
+        const type = this.config.send_type || 'beacon';
+        if (type !== 'sls') {
+            const url = this.config.server_url;
+            if (!url) {
+                this.logger.warn('Server URL not configured. Dropping event.');
+                return;
+            }
+        } else {
+            if (!this.isSLSConfigValid()) {
+                this.logger.warn('SLS config not valid. Dropping event.');
+                return;
+            }
         }
         const enqueue = () => {
             this.queue.push(data);
@@ -321,7 +329,6 @@ export class WebSDK {
             this.processing = false;
             return;
         }
-        const url = this.config.server_url;
         const type = this.config.send_type || 'beacon';
 
         const payload = JSON.stringify(next);
@@ -334,6 +341,12 @@ export class WebSDK {
             }
         };
 
+        if (type === 'sls') {
+            this.sendSLS(next, onDone);
+            return;
+        }
+
+        const url = this.config.server_url;
         if (type === 'beacon') {
             const blob = new Blob([payload], { type: 'application/json' });
             const ok = navigator.sendBeacon(url, blob);
@@ -364,6 +377,69 @@ export class WebSDK {
         }
 
         this.sendAjax(url, payload).finally(onDone);
+    }
+
+    private isSLSConfigValid(): boolean {
+        const c = this.config.sls;
+        if (!c) return false;
+        if (c.endpoint) return true;
+        return !!(c.project && c.logstore && c.region);
+    }
+
+    private buildSLSUrl(data: EventData): string {
+        const c = this.config.sls!;
+        const base = c.endpoint ? c.endpoint : `https://${c.project}.${c.region}.log.aliyuncs.com`;
+        const path = `/logstores/${c.logstore}/track`;
+        const params: Record<string, any> = { APIVersion: '0.6.0', __topic__: data.event };
+        const props: Record<string, any> = { ...data.properties, distinct_id: data.distinct_id, anonymous_id: data.anonymous_id };
+        for (const k in props) {
+            const v = props[k];
+            if (v === undefined || v === null) continue;
+            params[k] = typeof v === 'object' ? JSON.stringify(v) : v;
+        }
+        const qs = this.toQuery(params);
+        return `${base}${path}?${qs}`;
+    }
+
+    private toQuery(params: Record<string, any>): string {
+        const pairs: string[] = [];
+        for (const k in params) {
+            const v = params[k];
+            pairs.push(encodeURIComponent(k) + '=' + encodeURIComponent(String(v)));
+        }
+        return pairs.join('&');
+    }
+
+    private sendSLS(data: EventData, onDone: Function) {
+        const c = this.config.sls!;
+        const method = c.method || 'get';
+        if (method === 'get') {
+            try {
+                const url = this.buildSLSUrl(data);
+                const img = new Image();
+                img.onload = () => onDone();
+                img.onerror = () => onDone();
+                img.src = url;
+            } catch {
+                onDone();
+            }
+            return;
+        }
+        const url = (c.endpoint ? c.endpoint : `https://${c.project}.${c.region}.log.aliyuncs.com`) + `/logstores/${c.logstore}/track?APIVersion=0.6.0`;
+        const payload = JSON.stringify({ __topic__: data.event, ...data.properties, distinct_id: data.distinct_id, anonymous_id: data.anonymous_id });
+        const controller = typeof AbortController !== 'undefined' ? new AbortController() : undefined as any;
+        const timeout = this.config.datasend_timeout || 8000;
+        const timer = controller ? setTimeout(() => controller.abort(), timeout) : null;
+        fetch(url, {
+            method: 'POST',
+            body: payload,
+            headers: { 'Content-Type': 'application/json' },
+            keepalive: true,
+            signal: controller ? controller.signal : undefined
+        }).catch(() => {}).finally(() => {
+            if (timer) clearTimeout(timer as any);
+            onDone();
+        });
     }
 
     private sendAjax(url: string, payload: string) {

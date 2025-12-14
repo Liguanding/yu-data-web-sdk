@@ -39,6 +39,10 @@ export declare class WebSDK {
     getPresetProperties(): Record<string, any>;
     private send;
     private flush;
+    private isSLSConfigValid;
+    private buildSLSUrl;
+    private toQuery;
+    private sendSLS;
     private sendAjax;
     private storeSet;
     private storeRemove;

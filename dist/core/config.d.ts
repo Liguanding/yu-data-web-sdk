@@ -22,7 +22,7 @@ export interface SDKConfig {
     show_log?: boolean;
     is_track_single_page?: boolean;
     use_client_time?: boolean;
-    send_type?: 'beacon' | 'ajax' | 'image';
+    send_type?: 'beacon' | 'ajax' | 'image' | 'sls';
     heatmap?: HeatmapConfig;
     web_url?: string;
     cross_subdomain?: boolean;
@@ -32,10 +32,18 @@ export interface SDKConfig {
     queue_timeout?: number;
     datasend_timeout?: number;
     preset_properties?: Record<string, any>;
+    sls?: SLSConfig;
     debug?: boolean;
     autoTrack?: boolean;
     disablePageview?: boolean;
     disableClick?: boolean;
     disableStay?: boolean;
+}
+export interface SLSConfig {
+    project: string;
+    logstore: string;
+    region?: string;
+    endpoint?: string;
+    method?: 'get' | 'post';
 }
 export declare const DEFAULT_CONFIG: Partial<SDKConfig>;
