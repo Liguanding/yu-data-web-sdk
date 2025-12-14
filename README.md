@@ -1,4 +1,4 @@
-# Web JS SDK
+# yu-data-web-sdk
 
 一个轻量级、原生 JavaScript 编写的 Web 用户行为采集 SDK。支持全埋点（浏览、点击、停留）、用户关联、设备信息采集，并兼容 Vue/React/Angular 等现代前端框架。
 
@@ -37,7 +37,7 @@ src/
 
 <script>
   // 初始化 SDK
-  WebSDK.init({
+  YuDataWebSDK.init({
     serverUrl: 'https://your-api.com/collect', // 数据上报地址
     debug: true,          // 开启调试模式（控制台输出日志）
     autoTrack: true       // 开启全埋点
@@ -50,12 +50,28 @@ src/
 适用于 Vue, React, Angular, Next.js 等现代化项目。
 
 ```javascript
-import sdk from 'web-js-sdk'; // 假设已发布或引用本地路径
+import sdk from '@yu/yu-data-web-sdk'; // 假设已发布或引用本地路径
 
 sdk.init({
   serverUrl: 'https://your-api.com/collect',
   debug: true
 });
+
+### 通过 GitHub Packages 安装
+
+在使用项目根目录创建 `.npmrc`：
+
+```
+@yu:registry=https://npm.pkg.github.com
+//npm.pkg.github.com/:_authToken=YOUR_GITHUB_TOKEN
+always-auth=true
+```
+
+安装：
+
+```
+npm install @yu/yu-data-web-sdk
+```
 ```
 
 ---

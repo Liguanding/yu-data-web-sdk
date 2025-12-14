@@ -9,13 +9,13 @@ export default {
     {
       file: 'dist/web-sdk.js',
       format: 'umd',
-      name: 'WebSDK',
+      name: 'YuDataWebSDK',
       sourcemap: true
     },
     {
       file: 'dist/web-sdk.min.js',
       format: 'umd',
-      name: 'WebSDK',
+      name: 'YuDataWebSDK',
       sourcemap: true,
       plugins: [terser()]
     },
