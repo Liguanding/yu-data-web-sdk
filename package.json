@@ -1,6 +1,6 @@
 {
-  "name": "@yu/yu-data-web-sdk",
-  "version": "1.0.0",
+  "name": "yu-data-web-sdk",
+  "version": "1.0.1",
   "license": "ISC",
   "type": "module",
   "private": false,
@@ -22,13 +22,9 @@
     "test": "vitest run",
     "prepare": "npm run build"
   },
-  "publishConfig": {
-    "access": "restricted",
-    "registry": "https://npm.pkg.github.com"
-  },
   "repository": {
     "type": "git",
-    "url": "https://github.com/yu/yu-data-web-sdk.git"
+    "url": "https://github.com/Liguanding/yu-data-web-sdk.git"
   },
   "devDependencies": {
     "vitest": "^1.6.0",
