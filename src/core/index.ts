@@ -450,7 +450,7 @@ export class WebSDK {
             method: 'POST',
             body: payload,
             headers: { 'Content-Type': 'application/json' },
-            // keepalive: true,
+            keepalive: true,
             signal: controller ? controller.signal : undefined
         }).catch(() => {}).finally(() => {
             if (timer) clearTimeout(timer as any);
@@ -466,7 +466,7 @@ export class WebSDK {
             method: 'POST',
             body: payload,
             headers: { 'Content-Type': 'application/json' },
-            // keepalive: true, // Removed to avoid potential fetch errors with large payloads or CORS issues
+            keepalive: true,
             signal: controller ? controller.signal : undefined
         }).catch(err => {
             this.logger.error('Failed to send event', err);
@@ -540,5 +540,4 @@ export class WebSDK {
 
 // Export a singleton instance by default, but allow class access
 export const sdk = new WebSDK();
-export default sdk;
     
