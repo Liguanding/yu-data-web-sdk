@@ -809,5 +809,5 @@ class WebSDK {
 // Export a singleton instance by default, but allow class access
 const sdk = new WebSDK();
 
-export { WebSDK, sdk };
+export { WebSDK, sdk as default, sdk };
 //# sourceMappingURL=web-sdk.esm.js.map

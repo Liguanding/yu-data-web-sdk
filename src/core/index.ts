@@ -13,7 +13,7 @@ export class WebSDK {
     private dynamicProperties: Record<string, Function> = {}; // Store dynamic property functions
     private plugins: Plugin[] = [];
     private identities: Record<string, string> = {}; // Store bound identities
-    private queue: EventData[] = [];
+    private queue: any[] = [];
     private processing: boolean = false;
 
     constructor() {
@@ -260,7 +260,7 @@ export class WebSDK {
             }
         }
 
-        const eventData: EventData = {
+        const originEventData: EventData = {
             event: eventName,
             type: type as any, // Relax type check for custom types like track_id_bind
             properties: this.applyStringLimit({
@@ -282,7 +282,13 @@ export class WebSDK {
             }
         } as any; // Cast to any to allow extra fields like identities
 
-        this.logger.info(`Track Event: ${eventName}`, eventData);
+        this.logger.info(`Track Event: ${eventName}`, originEventData);
+        
+        const eventData = {
+            event_type: eventName,
+            event_data: JSON.stringify(originEventData)
+        };
+
         this.send(eventData);
     }
 
@@ -297,7 +303,7 @@ export class WebSDK {
         };
     }
 
-    private send(data: EventData) {
+    private send(data: any) {
         const type = this.config.send_type || 'beacon';
         if (type !== 'sls') {
             const url = this.config.server_url;
@@ -410,12 +416,22 @@ export class WebSDK {
         return pairs.join('&');
     }
 
-    private sendSLS(data: EventData, onDone: Function) {
+    private sendSLS(data: any, onDone: Function) {
         const c = this.config.sls!;
+        // Handle wrapped data if present
+        let eventData = data;
+        if (data.event_data && typeof data.event_data === 'string') {
+            try {
+                eventData = JSON.parse(data.event_data);
+            } catch {
+                // Ignore parse error, maybe log?
+            }
+        }
+        
         const method = c.method || 'get';
         if (method === 'get') {
             try {
-                const url = this.buildSLSUrl(data);
+                const url = this.buildSLSUrl(eventData);
                 const img = new Image();
                 img.onload = () => onDone();
                 img.onerror = () => onDone();
@@ -426,7 +442,7 @@ export class WebSDK {
             return;
         }
         const url = (c.endpoint ? c.endpoint : `https://${c.project}.${c.region}.log.aliyuncs.com`) + `/logstores/${c.logstore}/track?APIVersion=0.6.0`;
-        const payload = JSON.stringify({ __topic__: data.event, ...data.properties, distinct_id: data.distinct_id, anonymous_id: data.anonymous_id });
+        const payload = JSON.stringify({ __topic__: eventData.event, ...eventData.properties, distinct_id: eventData.distinct_id, anonymous_id: eventData.anonymous_id });
         const controller = typeof AbortController !== 'undefined' ? new AbortController() : undefined as any;
         const timeout = this.config.datasend_timeout || 8000;
         const timer = controller ? setTimeout(() => controller.abort(), timeout) : null;
@@ -434,7 +450,7 @@ export class WebSDK {
             method: 'POST',
             body: payload,
             headers: { 'Content-Type': 'application/json' },
-            keepalive: true,
+            // keepalive: true,
             signal: controller ? controller.signal : undefined
         }).catch(() => {}).finally(() => {
             if (timer) clearTimeout(timer as any);
@@ -450,7 +466,7 @@ export class WebSDK {
             method: 'POST',
             body: payload,
             headers: { 'Content-Type': 'application/json' },
-            keepalive: true,
+            // keepalive: true, // Removed to avoid potential fetch errors with large payloads or CORS issues
             signal: controller ? controller.signal : undefined
         }).catch(err => {
             this.logger.error('Failed to send event', err);
@@ -524,4 +540,5 @@ export class WebSDK {
 
 // Export a singleton instance by default, but allow class access
 export const sdk = new WebSDK();
+export default sdk;
     

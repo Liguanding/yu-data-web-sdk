@@ -1,4 +1,4 @@
-# yu-data-web-sdk
+# YuData Web SDK
 
 一个轻量级、原生 JavaScript 编写的 Web 用户行为采集 SDK。支持全埋点（浏览、点击、停留）、用户关联、设备信息采集，并兼容 Vue/React/Angular 等现代前端框架。
 
@@ -19,180 +19,173 @@ src/
     └── index.ts    # Logger, Storage, UUID
 ```
 
-- **Core Layer**: 仅包含 SDK 初始化、插件加载机制、数据发送队列（Beacon/XHR）和公共属性管理。
-- **Plugin Layer**: 所有具体的数据采集功能（如设备信息、页面自动埋点）均通过插件实现，解耦业务逻辑。
-- **Utils Layer**: 提供底层的日志、存储和 ID 生成能力。
-
 ---
 
 ## 🚀 快速接入 (Installation)
 
-### 方式一：CDN / Script 标签引入
+### 方式一：NPM / Yarn (推荐)
 
-适用于传统 HTML 页面、WordPress、Shopify 等。
+由于本包为私有部署，你可以通过 Git URL 或本地文件安装：
+
+**通过 Git 安装:**
+```bash
+npm install git+https://github.com/Liguanding/yu-data-web-sdk.git
+```
+
+**通过本地 TGZ 安装:**
+```bash
+npm pack
+npm install ./yu-data-web-sdk-1.0.1.tgz
+```
+
+**项目中使用 (Vue/React/Angular):**
+```javascript
+import yuSdk from 'yu-data-web-sdk';
+
+yuSdk.init({
+  server_url: 'http://localhost:8081/log', // 你的后端接收地址
+  show_log: true, // 开启控制台日志
+  is_track_single_page: true, // 开启单页应用路由自动采集
+  heatmap: {
+    clickmap: 'default',        // 开启点击分析
+    scroll_notice_map: 'default' // 开启停留分析
+  }
+});
+```
+
+### 方式二：Script 标签引入
+
+适用于传统 HTML 页面。
 
 ```html
-<!-- 引入 SDK -->
 <script src="./dist/web-sdk.min.js"></script>
 
 <script>
-  // 初始化 SDK
   YuDataWebSDK.init({
-    serverUrl: 'https://your-api.com/collect', // 数据上报地址
-    debug: true,          // 开启调试模式（控制台输出日志）
-    autoTrack: true       // 开启全埋点
+    server_url: 'http://localhost:8081/log',
+    show_log: true
   });
 </script>
 ```
 
-### 方式二：NPM / ES Module 引入
-
-适用于 Vue, React, Angular, Next.js 等现代化项目。
-
-```javascript
-import sdk from '@yu/yu-data-web-sdk'; // 假设已发布或引用本地路径
-
-sdk.init({
-  serverUrl: 'https://your-api.com/collect',
-  debug: true
-});
-
-### 直传阿里云 SLS
-
-无需自建接收服务，直接写入 SLS Logstore：
-
-```javascript
-import sdk from '@yu/yu-data-web-sdk';
-
-sdk.init({
-  send_type: 'sls',
-  sls: {
-    project: 'your-project',
-    logstore: 'front-log',
-    region: 'cn-hangzhou',
-    method: 'get'
-  }
-});
-
-sdk.track('BuyButtonClick', { product_name: 'iPhone 15' });
-```
-
-### 通过 GitHub Packages 安装
-
-在使用项目根目录创建 `.npmrc`：
-
-```
-@yu:registry=https://npm.pkg.github.com
-//npm.pkg.github.com/:_authToken=YOUR_GITHUB_TOKEN
-always-auth=true
-```
-
-安装：
-
-```
-npm install @yu/yu-data-web-sdk
-```
-```
-
 ---
 
-## 🛠 功能详解与使用 (Features & Usage)
+## 🛠 功能详解 (Features & Usage)
 
 ### 1. 初始化配置 (Configuration)
 
-在 `init` 方法中传入配置对象：
+在 `init` 方法中传入配置对象。以下是完整配置参数列表：
 
+#### 基础配置
 | 参数 | 类型 | 默认值 | 说明 |
 | :--- | :--- | :--- | :--- |
-| `serverUrl` | string | **Required** | 数据接收后端接口地址 |
-| `debug` | boolean | `false` | 是否在控制台打印采集日志 |
-| `autoTrack` | boolean | `true` | 是否开启所有自动采集功能 |
-| `disablePageview` | boolean | `false` | 单独关闭页面浏览采集 |
-| `disableClick` | boolean | `false` | 单独关闭点击采集 |
-| `disableStay` | boolean | `false` | 单独关闭停留时长采集 |
+| `server_url` | string | **Required** | 数据接收后端接口地址 |
+| `show_log` | boolean | `false` | 是否在控制台打印采集日志 (原 `debug` 字段) |
+| `debug` | boolean | `false` | **(Deprecated)** 兼容旧版本，功能同 `show_log` |
+| `send_type` | string | `'beacon'` | 发送方式: `'beacon'`(推荐), `'ajax'`, `'image'`, `'sls'` |
+| `is_track_single_page` | boolean | `false` | 是否开启 SPA 单页应用路由切换自动采集 |
+| `use_client_time` | boolean | `false` | 是否使用客户端时间作为事件发生时间 |
+| `max_string_length` | number | `1024` | 字符串属性的最大长度，超长截断 |
+| `queue_timeout` | number | `300` | 批量发送的防抖延迟 (毫秒) |
+| `datasend_timeout` | number | `8000` | 数据发送超时时间 (毫秒) |
+| `cross_subdomain` | boolean | `false` | 是否开启跨子域 Cookie 共享 (如 a.com 与 b.a.com) |
 
-### 2. 用户标识 (User Identification)
+#### 自动采集开关
+| 参数 | 类型 | 默认值 | 说明 |
+| :--- | :--- | :--- | :--- |
+| `autoTrack` | boolean | `true` | 总开关：是否开启自动采集 |
+| `disablePageview` | boolean | `false` | 独立开关：禁止采集页面浏览 ($pageview) |
+| `disableClick` | boolean | `false` | 独立开关：禁止采集点击事件 ($WebClick) |
+| `disableStay` | boolean | `false` | 独立开关：禁止采集停留时长 ($WebStay) |
 
-SDK 会自动生成并持久化一个 UUID 作为**匿名 ID** (`anonymous_id`)。
-
-#### 用户登录
-当用户登录后，调用 `login` 方法将匿名 ID 与真实用户 ID 关联：
+#### Heatmap 高级配置
+通过 `heatmap` 对象配置更细粒度的全埋点行为：
 
 ```javascript
-// 登录成功后调用
-sdk.login('user_12345');
+heatmap: {
+  // 点击图开关
+  clickmap: 'default',          // 'default' (开启) | 'not_collect' (关闭)
+  
+  // 触达图/停留时长开关
+  scroll_notice_map: 'default', // 'default' (开启) | 'not_collect' (关闭)
+  
+  // 自定义可点击标签 (默认采集 a, button, input, textarea)
+  collect_tags: {
+    div: true,                 // 采集所有 div 点击
+    li: { max_level: 2 }       // 采集 li 点击，且只向上查找 2 层
+  },
+  
+  // 自定义元素过滤器 (返回 false 则不采集)
+  collect_element: (el) => {
+    return el.className !== 'ignore-track';
+  },
+  
+  // 自定义属性 (为点击事件追加属性)
+  custom_property: (el) => {
+    return { '$element_custom_attr': el.getAttribute('data-id') };
+  },
+  
+  // 停留时长配置
+  scroll_delay_time: 4000,      // 停留多长时间算有效停留 (毫秒)
+  scroll_event_duration: 18000  // 单次停留最大时长限制 (秒)
+}
 ```
 
-#### 退出登录
-清除登录状态，SDK 将继续使用匿名 ID：
+### 2. 用户标识 (User Identity)
+
+SDK 自动生成匿名 ID (`anonymous_id`)。用户登录后，请调用 `login` 进行关联。
 
 ```javascript
-sdk.logout();
+// 登录关联
+yuSdk.login('user_1001');
+
+// 退出登录 (重置为匿名状态)
+yuSdk.logout();
 ```
 
-#### 自定义匿名 ID
-如果你需要手动指定匿名 ID（如多端同步）：
+### 3. 自定义埋点 (Custom Track)
+
+手动上报业务事件：
 
 ```javascript
-sdk.identify('device_mac_addr_xxx');
-```
-
-### 3. 用户属性 (User Profile)
-
-设置用户的画像属性（如年龄、会员等级）。
-
-```javascript
-// 设置用户属性 (覆盖更新)
-sdk.setProfile({
-  email: 'test@example.com',
-  vipLevel: 'Gold',
-  age: 25
-});
-
-// 设置用户属性 (仅当属性不存在时设置，适用于"首次激活时间"等)
-sdk.setProfileOnce({
-  first_login_date: '2023-01-01'
-});
-```
-
-### 4. 自动采集 (Auto Track)
-
-SDK 默认开启以下自动采集功能（由 `AutoTrackPlugin` 提供）：
-
-*   **页面浏览 ($pageview)**:
-    *   自动采集 URL, Title, Referrer。
-    *   **SPA 支持**: 自动兼容 Vue Router / React Router，在路由切换时自动上报。
-*   **元素点击 ($WebClick)**:
-    *   自动采集点击元素的 ID, Class, TagName, 内容, 页面坐标。
-    *   默认监听所有点击，可以通过配置过滤。
-*   **页面停留 ($WebStay)**:
-    *   在页面卸载或隐藏时，自动上报用户在页面的停留时长（毫秒）。
-
-### 5. 自定义埋点 (Custom Track)
-
-除了自动采集，你可以手动上报业务特定的事件：
-
-```javascript
-sdk.track('BuyButtonClick', {
-  product_name: 'iPhone 15',
-  price: 9999,
+yuSdk.track('BuyProduct', {
+  product_name: 'MacBook Pro',
+  price: 12999,
   currency: 'CNY'
 });
 ```
 
-### 6. 公共属性 (Common Properties)
-
-设置所有事件都会带上的公共属性（如应用版本、渠道号）：
+### 4. 设置用户属性 (User Profile)
 
 ```javascript
-sdk.registerCommonProperties({
-  app_version: '1.0.0',
-  channel: 'GooglePlay'
+yuSdk.setProfile({
+  email: 'user@example.com',
+  vip_level: 1,
+  age: 25
 });
-
-// 清除公共属性
-sdk.clearCommonProperties();
 ```
+
+---
+
+## 🔌 后端对接 (Backend Integration)
+
+SDK 发送的数据格式为 JSON，支持 HTTP POST。
+
+**示例数据:**
+```json
+{
+  "event": "$pageview",
+  "type": "track",
+  "distinct_id": "user_1001",
+  "properties": {
+    "$url": "http://localhost/",
+    "$title": "Home Page"
+  },
+  "time": 1735386000000
+}
+```
+
+后端代码示例请参考: `examples/backend/go/server.go`
 
 ---
 
@@ -202,14 +195,6 @@ sdk.clearCommonProperties();
 # 安装依赖
 npm install
 
-# 开发模式 (监听文件变更)
-npm run dev
-
-# 生产构建 (生成 dist 目录)
+# 编译构建
 npm run build
 ```
-
-构建产物说明 (`dist/`):
-- `web-sdk.min.js`: UMD 格式，压缩版，适用于 Browser Script。
-- `web-sdk.js`: UMD 格式，未压缩。
-- `web-sdk.esm.js`: ES Module 格式，适用于 import。

@@ -816,7 +816,10 @@
     const sdk = new WebSDK();
 
     exports.WebSDK = WebSDK;
+    exports.default = sdk;
     exports.sdk = sdk;
+
+    Object.defineProperty(exports, '__esModule', { value: true });
 
 }));
 //# sourceMappingURL=web-sdk.js.map

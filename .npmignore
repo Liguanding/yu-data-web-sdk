@@ -1,0 +1,10 @@
+src/
+tests/
+examples/
+.trae/
+doc/
+rollup.config.mjs
+tsconfig.json
+vitest.config.ts
+.npmrc
+.npmrc.example
