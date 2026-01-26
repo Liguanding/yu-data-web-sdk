@@ -4,17 +4,27 @@
   "license": "ISC",
   "type": "module",
   "private": false,
-  "main": "dist/web-sdk.js",
-  "module": "dist/web-sdk.esm.js",
-  "types": "dist/index.d.ts",
+  "main": "web-sdk.js",
+  "module": "web-sdk.esm.js",
+  "types": "index.d.ts",
   "exports": {
     ".": {
-      "import": "./dist/web-sdk.esm.js",
-      "require": "./dist/web-sdk.js",
-      "types": "./dist/index.d.ts"
+      "import": "./web-sdk.esm.js",
+      "require": "./web-sdk.js",
+      "types": "./index.d.ts"
     }
   },
-  "files": ["dist", "README.md", "LICENSE", "CHANGELOG.md"],
+  "files": [
+    "*.js",
+    "*.map",
+    "*.d.ts",
+    "core",
+    "plugins",
+    "utils",
+    "README.md",
+    "LICENSE",
+    "CHANGELOG.md"
+  ],
   "sideEffects": false,
   "repository": {
     "type": "git",

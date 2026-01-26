@@ -724,7 +724,7 @@
                 method: 'POST',
                 body: payload,
                 headers: { 'Content-Type': 'application/json' },
-                keepalive: true,
+                // keepalive: true,
                 signal: controller ? controller.signal : undefined
             }).catch(() => { }).finally(() => {
                 if (timer)
@@ -740,7 +740,7 @@
                 method: 'POST',
                 body: payload,
                 headers: { 'Content-Type': 'application/json' },
-                keepalive: true,
+                // keepalive: true, // Removed to avoid potential fetch errors with large payloads or CORS issues
                 signal: controller ? controller.signal : undefined
             }).catch(err => {
                 this.logger.error('Failed to send event', err);
