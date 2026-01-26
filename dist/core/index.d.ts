@@ -51,4 +51,3 @@ export declare class WebSDK {
     private applyStringLimit;
 }
 export declare const sdk: WebSDK;
-export default sdk;
