@@ -543,7 +543,7 @@
                     // Ignore error
                 }
             }
-            const eventData = {
+            const originEventData = {
                 event: eventName,
                 type: type, // Relax type check for custom types like track_id_bind
                 properties: this.applyStringLimit({
@@ -564,7 +564,11 @@
                     ...this.identities
                 }
             }; // Cast to any to allow extra fields like identities
-            this.logger.info(`Track Event: ${eventName}`, eventData);
+            this.logger.info(`Track Event: ${eventName}`, originEventData);
+            const eventData = {
+                event_type: eventName,
+                event_data: JSON.stringify(originEventData)
+            };
             this.send(eventData);
         }
         getPresetProperties() {
@@ -687,10 +691,20 @@
         }
         sendSLS(data, onDone) {
             const c = this.config.sls;
+            // Handle wrapped data if present
+            let eventData = data;
+            if (data.event_data && typeof data.event_data === 'string') {
+                try {
+                    eventData = JSON.parse(data.event_data);
+                }
+                catch {
+                    // Ignore parse error, maybe log?
+                }
+            }
             const method = c.method || 'get';
             if (method === 'get') {
                 try {
-                    const url = this.buildSLSUrl(data);
+                    const url = this.buildSLSUrl(eventData);
                     const img = new Image();
                     img.onload = () => onDone();
                     img.onerror = () => onDone();
@@ -702,7 +716,7 @@
                 return;
             }
             const url = (c.endpoint ? c.endpoint : `https://${c.project}.${c.region}.log.aliyuncs.com`) + `/logstores/${c.logstore}/track?APIVersion=0.6.0`;
-            const payload = JSON.stringify({ __topic__: data.event, ...data.properties, distinct_id: data.distinct_id, anonymous_id: data.anonymous_id });
+            const payload = JSON.stringify({ __topic__: eventData.event, ...eventData.properties, distinct_id: eventData.distinct_id, anonymous_id: eventData.anonymous_id });
             const controller = typeof AbortController !== 'undefined' ? new AbortController() : undefined;
             const timeout = this.config.datasend_timeout || 8000;
             const timer = controller ? setTimeout(() => controller.abort(), timeout) : null;
