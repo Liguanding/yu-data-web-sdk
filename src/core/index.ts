@@ -252,6 +252,9 @@ export class WebSDK {
         for (const key in this.dynamicProperties) {
             try {
                 const val = this.dynamicProperties[key]();
+                if (this.config.debug) {
+                     this.logger.info(`Dynamic Property Evaluated: key=${key}, val=${val}`);
+                }
                 if (val !== undefined && typeof val !== 'function') { // Simple check
                     dynamicProps[key] = val;
                 }

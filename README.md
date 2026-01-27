@@ -143,7 +143,38 @@ yuSdk.login('user_1001');
 yuSdk.logout();
 ```
 
-### 3. 自定义埋点 (Custom Track)
+### 3. 设置事件公共属性 (Common Properties)
+
+如果你希望在所有事件（包括自动采集的 `$pageview`、`$WebClick`）中都添加某些公共属性，可以使用 `registerPage` 方法。
+
+**设置静态属性：**
+静态属性在设置后固定不变，适用于项目名称、渠道号等。
+
+```javascript
+yuSdk.registerPage({
+  project_name: 'Mall_Web',
+  channel: 'Google_Ads'
+});
+```
+
+**设置动态属性：**
+动态属性通过函数定义，SDK 会在每次触发事件时重新计算并获取最新值。适用于登录状态、实时等级等。
+
+```javascript
+yuSdk.registerPage({
+  // 每次 track 时都会执行该函数
+  is_login: function() {
+    return !!localStorage.getItem('token');
+  },
+  current_role: function() {
+    return window.userRole || 'guest';
+  }
+});
+```
+
+> **注意**：通过 `registerPage` 注册的属性（包括静态和动态计算后的值），最终都会合并到数据结构的 `properties` 字段中。例如上面的 `is_login` 和 `current_role` 会与 `$url`、`$title` 等属性并列。
+
+### 4. 自定义埋点 (Custom Track)
 
 手动上报业务事件：
 
@@ -155,7 +186,7 @@ yuSdk.track('BuyProduct', {
 });
 ```
 
-### 4. 设置用户属性 (User Profile)
+### 5. 设置用户属性 (User Profile)
 
 ```javascript
 yuSdk.setProfile({
